@@ -1,0 +1,111 @@
+# Product Requirements Document (PRD)
+Project: ChessMentor AI
+
+## 1. Product Vision
+To redefine chess education by making personalized, grandmaster-level coaching accessible to everyone through a seamless integration of classical chess engines and advanced Large Language Models.
+
+## 2. Mission
+To bridge the gap between raw engine calculations and human understanding, empowering players to not just see the best moves, but to deeply understand the strategic reasoning behind them.
+
+## 3. Product Goals
+- Launch an MVP within 6 months capable of analyzing PGNs with LLM-generated insights.
+- Achieve 100,000 active monthly users within the first year.
+- Demonstrate an average user ELO rating increase of 100 points after 3 months of consistent use.
+- Maintain a high user retention rate (40% Day-30 retention) through engaging conversational coaching.
+
+## 4. Success Metrics
+- **Engagement:** Average time spent analyzing games per session.
+- **Conversion:** Free-to-Premium conversion rate (Target: 5%).
+- **Retention:** Weekly Active Users (WAU) and Monthly Active Users (MAU).
+- **Performance:** LLM Time-to-First-Token < 1.5s; Game Analysis completion < 10s.
+
+## 5. Target Users
+- **Beginners (ELO 400 - 1000):** Struggle with blunders and opening principles. Need simple, encouraging explanations.
+- **Intermediate (ELO 1000 - 1600):** Looking for strategic plans and positional understanding. Need tactical vision training.
+- **Advanced (ELO 1600 - 2200):** Analyzing specific variations and deep endgame theory. Need robust engine analysis combined with nuanced positional assessments.
+
+## 6. User Personas
+- **Novice Nick:** Plays casually, gets frustrated when he loses without knowing why. Wants quick, easy-to-understand takeaways.
+- **Club Player Claire:** Plays in local tournaments. Wants to deeply analyze her OTB games and eliminate recurring positional weaknesses.
+
+## 7. User Journey
+1. **Onboarding:** User connects their Chess.com or Lichess account.
+2. **Import:** The system automatically imports recent games.
+3. **Analysis:** User clicks "Analyze" on a recent loss. The engine and LLM process the game.
+4. **Interaction:** User reviews key moments, asking the AI Mentor questions like "Why was castling bad here?"
+5. **Training:** User is directed to a personalized "Daily Tactics" set generated from their specific blunders in the analyzed game.
+
+## 8. User Problems
+- "The engine says -4.5, but I don't see how I'm losing."
+- "I don't know what to study next to improve my rating."
+- "Coaches are too expensive for a hobbyist."
+
+## 9. Feature Prioritization (MoSCoW)
+- **Must Have:** PGN Import, Stockfish integration, Basic LLM conversational analysis, User authentication, Web board interface.
+- **Should Have:** OAuth integrations (Chess.com/Lichess), Mistake categorization (Tactics vs. Positional), Dashboard analytics.
+- **Could Have:** Mobile app, Custom personalized puzzle generation, Voice chat.
+- **Won't Have (Yet):** Multiplayer gameplay, Real-time shadow coaching, Video generation.
+
+## 10. MVP Scope
+- Web application (Next.js).
+- PGN upload and manual parsing.
+- Server-side Stockfish evaluation for pivotal moments.
+- GPT-4 integration for conversational "Mentor" chat.
+- Simple dashboard showing game history.
+
+## 11. Phase 2 Features
+- Direct API sync with Chess.com and Lichess.
+- "Guess the Move" interactive training mode.
+- Analytics dashboard showing weakness heatmaps (e.g., poor endgame performance).
+- Personalized generated puzzles based on user's past games.
+
+## 12. Phase 3 Features
+- Voice interaction (Speech-to-Text).
+- Real-time practice matches against AI with instant verbal feedback.
+- Group coaching and masterclass integration.
+
+## 13. Functional Requirements
+- System must securely handle OAuth 2.0 flows for external chess sites.
+- System must stream LLM text responses via WebSockets for low latency.
+- Board UI must allow full piece movement, drag-and-drop, and legal move validation.
+- Engine must run at a minimum depth of 18 for basic analysis, 22 for premium.
+
+## 14. Non-functional Requirements
+- **Scalability:** Must support up to 5,000 concurrent analysis jobs using elastic cloud workers.
+- **Availability:** 99.9% uptime.
+- **Security:** LLM prompts must be protected against prompt injection. User data must be encrypted at rest.
+- **Latency:** API response times (excluding LLM generation) must be < 200ms.
+
+## 15. User Stories
+- As a user, I want to paste a PGN link so that the AI can evaluate my entire game and summarize my blunders.
+- As a user, I want to chat with the AI about a specific move so that I understand the tactical consequences.
+- As a user, I want a daily training plan generated from my weaknesses so that my study time is efficient.
+
+## 16. Acceptance Criteria (Example for Chat)
+- **Scenario:** Asking about a move.
+  - Given the user is on the analysis board,
+  - When the user types "Why is this bad?",
+  - Then the AI must respond within 2 seconds.
+  - And the AI response must be grounded in the current board FEN and Stockfish evaluation.
+
+## 17. Risks
+- **LLM Hallucinations:** AI giving factually incorrect chess advice. (Mitigation: Strict RAG and grounding to Stockfish evaluations).
+- **Cost Overruns:** High API usage from GPT-4 and Cloud CPU for Stockfish. (Mitigation: Use cheaper models for simple chats; cache engine results).
+- **API Dependency:** Chess.com/Lichess changing their API terms.
+
+## 18. Future Opportunities
+- B2B licensing for chess schools and academies.
+- AR/VR chess coaching integrations.
+- E-sports broadcasting analytics (real-time commentary API).
+
+## 19. Competitive Analysis
+- **Chess.com:** Massive user base, has basic "Game Review" (Coach feature). However, their coach is static text generation based on templates, not a truly conversational, deep LLM.
+- **Lichess:** Free, open-source, limitless engine analysis. Lacks natural language coaching and personalized narrative guidance.
+- **DecodeChess:** Explains engine moves well, but feels highly clinical and mechanical. Lacks the interactive, persona-driven, modern chat experience that ChessMentor provides.
+- **ChessMentor AI Unique Value Proposition (UVP):** We don't just generate text; we provide an interactive, conversational mentor that remembers your weaknesses, speaks like a human coach, and dynamically generates homework based on your specific flaws.
+
+## 20. Product Roadmap
+- **Q1:** Core engine orchestration, LLM prompt engineering, Web board UI.
+- **Q2:** Beta launch, PGN analysis, Conversational AI interface.
+- **Q3:** Chess.com/Lichess sync, Analytics dashboard, Premium subscription launch.
+- **Q4:** Mobile App (iOS/Android), Personalized puzzle engine, Multi-language support.

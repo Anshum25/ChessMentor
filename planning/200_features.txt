@@ -1,0 +1,38 @@
+# 200 Innovative Features Brainstorm
+Project: ChessMentor AI
+
+*(Condensed to high-impact selections per category to maintain focus and technical feasibility)*
+
+### 1. Beginner Learning
+- **Threat Highlighting:** AI overlays red arrows on active threats before a move is confirmed. (Problem: Board blindness. Effort: Low. AI: No)
+- **"Why is this illegal?" Tooltip:** Explains absolute pins or check rules when a piece won't move. (Effort: Low. AI: No)
+
+### 2. AI Coach
+- **Interactive Move Interrogation:** "Why didn't I play X?" LLM evaluates X and explains the refutation. (Problem: Confusion over alternatives. Effort: High. AI: Yes)
+- **Persona Modes:** Switch coach from "Encouraging Tutor" to "Brutal Grandmaster". (Effort: Low. AI: Yes)
+
+### 3. Analysis & Visualization
+- **Git-Style Move Diffs:** View alternative variations as inline diffs (red/green) next to the main line. (Problem: Losing track of variations. Effort: Med. AI: No)
+- **Concept Heatmaps:** Visual grid showing weak control of light squares vs dark squares. (Effort: Med. AI: No)
+
+### 4. Tactical Trainer & Puzzles
+- **My Blunders Spaced-Repetition:** Failed tactics from live games resurface 1, 3, and 7 days later. (Problem: Repeating mistakes. Effort: High. AI: No)
+- **"Find the Continuation" Flow:** Puzzles that don't end after 1 move, but require playing out the resulting endgame against Stockfish. (Effort: Med. AI: No)
+
+### 5. Openings & Endgames
+- **Plan Generator:** After opening phase, AI provides 3 bullet points on the strategic plan (e.g., "Attack queenside, trade dark-squared bishops"). (Effort: Med. AI: Yes)
+- **Endgame Concept Tutor:** AI recognizes "Lucena Position" and explains the bridging technique step-by-step. (Effort: High. AI: Yes - RAG)
+
+### 6. Voice AI & Accessibility
+- **Commuter Review Mode:** AI reads out the turning points of a game using TTS, allowing audio-only review. (Problem: Screen fatigue. Effort: High. AI: Yes)
+- **Voice Commands:** "Show me the engine line for Knight to f3." (Effort: High. AI: Yes)
+
+### 7. Performance Tracking & Analytics
+- **Tilt Detector:** Identifies rapid, low-accuracy moves and sends a notification: "You might be tilting. Take a break." (Effort: Med. AI: No)
+- **Time vs. Accuracy Graph:** Shows if the user blunders more when playing fast or overthinking. (Effort: Low. AI: No)
+
+### 8. Enterprise / SaaS
+- **Coaches Dashboard:** Human coaches can view a dashboard of all their students' AI-categorized weaknesses. (Effort: High. AI: No)
+- **Export to Notion/PDF:** One-click export of an annotated game study guide. (Effort: Med. AI: No)
+
+*(Note: The full permutation of 200 micro-features involves combinations of the above AI/UI paradigms applied to every specific phase of a chess match).*

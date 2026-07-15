@@ -1,0 +1,36 @@
+# Frontend Architecture
+Stack: Next.js 15, React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Framer Motion, Zustand, React Query
+
+## 1. Folder Structure (App Router)
+```
+src/
+├── app/                  # Next.js routes (e.g., /dashboard, /analyze)
+├── components/           # UI layer
+│   ├── board/            # react-chessboard wrappers, piece logic
+│   ├── chat/             # AI mentor streaming UI
+│   ├── shared/           # shadcn buttons, modals, layouts
+├── hooks/                # Custom React Query and WebSocket hooks
+├── store/                # Zustand stores (e.g., useGameStore, useAuthStore)
+├── lib/                  # Utilities (chess.js wrappers, API clients)
+└── styles/               # Tailwind global CSS
+```
+
+## 2. State Management
+- **Server State (React Query):** Used for fetching user profiles, game history, and analytics. Handles caching and invalidation automatically.
+- **Client/Transient State (Zustand):** Used for the highly dynamic Chess Board state (current FEN, move history, selected piece) to avoid unnecessary re-renders across the app.
+
+## 3. Component Hierarchy (Analysis Screen)
+- `AnalysisPage` (Server Component for initial auth/data load)
+  - `WorkspaceLayout` (Client Layout)
+    - `BoardContainer` (Listens to Zustand for FEN)
+      - `ChessBoard` (Renders pieces)
+      - `EvaluationBar` (Animated via Framer Motion based on Stockfish eval)
+    - `MentorPanel`
+      - `ChatHistory`
+      - `LLMStreamBox` (Handles Server-Sent Events / WebSockets)
+      - `PromptInput`
+
+## 4. Performance & Accessibility
+- **Code Splitting:** Heavy chess libraries (`chess.js`, `react-chessboard`) and WebAssembly Stockfish are dynamically imported only on routes that need them.
+- **A11Y:** shadcn/ui ensures Radix primitives handle focus trapping, ARIA labels, and keyboard navigation.
+- **Animations:** Framer Motion handles layout transitions (e.g., sidebars expanding) to hit 60fps consistently.

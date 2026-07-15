@@ -1,0 +1,31 @@
+# UX Research & Design Principles
+Project: ChessMentor AI
+
+## 1. Analysis of Modern UI/UX Leaders
+
+- **Linear:** Masterclass in keyboard-first navigation, dark mode, command palettes (Cmd+K), and blazing fast spatial transitions.
+- **Notion:** Unparalleled empty states, clean typography, intuitive slash-commands.
+- **Arc Browser:** Sidebar organization, glassmorphism, fluid sidebar collapsing.
+- **Cursor:** Split-pane AI integration, inline AI prompt inputs, code diffs (analogous to chess move variations).
+- **OpenAI ChatGPT:** Smooth token streaming, centered chat focus, minimal chrome.
+
+## 2. Design Principles for ChessMentor AI
+
+**A. Premium AI SaaS Feel, Not a "Game"**
+- Avoid cartoon avatars, badges, and clunky wooden board textures.
+- Use stark contrasts: Deep charcoal backgrounds (`#0E0F11`) with vibrant neon accents (Indigo/Teal) for engine insights.
+- Typography must be crisp (Inter or Geist for UI, JetBrains Mono for PGNs/Eval).
+
+**B. Keyboard-Centric Workflow**
+- Users should be able to navigate an entire game using arrow keys, spacebar to chat, and a Command Palette (Cmd+K) to jump to Analysis, Profile, or Settings.
+
+**C. Fluid Motion and Streaming**
+- **LLM Streaming:** Text must stream in smoothly (no chunky token blocks). Use a slight CSS fade-in for incoming text.
+- **Piece Animation:** Pieces should snap with ease-out-back spring physics. 
+
+**D. Contextual Sidebars**
+- The board is the central artifact (left 60%). The right 40% is the dynamic workspace (Chat, Analytics, Variations).
+- Sidebars should collapse cleanly to provide a "Zen Mode" when focusing purely on calculation.
+
+**E. Empty States**
+- When a game is uploaded, the empty chat state shouldn't be a blank box. It should suggest prompts: *"Analyze my opening"*, *"Show me my worst blunder"*, *"What was my opponent's plan?"*

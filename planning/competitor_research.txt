@@ -1,0 +1,51 @@
+# Competitor Research & Product Strategy
+Project: ChessMentor AI
+
+## 1. Competitor Analysis
+
+### Chess.com
+- **Core Features:** Play, basic Game Review (Coach), puzzles, lessons.
+- **User Experience:** Feature-heavy, cluttered, gamified but dated UI.
+- **AI Features:** Rule-based text templates wrapping Stockfish evals.
+- **Review System:** Easy to read, categorizes moves (Brilliant, Blunder).
+- **Learning System:** Video courses, static lessons.
+- **Dashboard:** Overwhelming, many notifications.
+- **Premium:** Game review, unlimited puzzles.
+- **Weaknesses:** "Coach" isn't conversational. Doesn't explain *why* deeply.
+- **What users love:** Matchmaking speed, community.
+- **What users complain about:** Paywalls for basic analysis, clunky UI.
+
+### Lichess
+- **Core Features:** Free open-source play, unlimited deep engine analysis.
+- **User Experience:** Minimalist, fast, slightly archaic layout.
+- **AI Features:** None (pure classical Stockfish).
+- **Review System:** Computer analysis graph, arrows on board.
+- **Learning System:** Community studies.
+- **Premium:** None (Donation based).
+- **Weaknesses:** Highly clinical. Beginners can't read the engine lines.
+- **What users love:** 100% free, fast, no ads.
+- **What users complain about:** Lack of guided, human-like coaching.
+
+### DecodeChess
+- **Core Features:** Explains engine lines in text.
+- **User Experience:** Clinical, tabular data, slow.
+- **AI Features:** Expert system translating lines to text.
+- **Weaknesses:** Mechanical language, lacks conversational memory.
+
+### Aimchess
+- **Core Features:** Analytics on user's past games.
+- **User Experience:** Clean dashboard, data-driven.
+- **Weaknesses:** Insights can feel repetitive, disconnected from live play.
+
+### Chessable
+- **Core Features:** Spaced repetition (MoveTrainer) for openings.
+- **Weaknesses:** Rote memorization, expensive courses, UI is extremely rigid.
+
+## 2. Feature Comparison Table
+
+| Category | Existing Feature (Competitors) | Missing Feature | Opportunity | Our Better Solution (ChessMentor AI) |
+|---|---|---|---|---|
+| **Analysis** | Static text templates for blunders | Dynamic conversational Q&A about any move | Users want to ask "What if I went here instead?" | **Contextual LLM Mentor** that explains variations on demand. |
+| **Training** | Generic puzzle rush / rated puzzles | Puzzles generated from the user's *own* mistakes | Highly personalized spaced repetition | **Dynamic Puzzle Generator** turning user blunders into daily homework. |
+| **Analytics** | Win/loss ratio, basic accuracy | Granular breakdown of positional vs tactical errors | Actionable insights rather than just raw data | **AI Performance Engine** tracking precise thematic weaknesses (e.g., "Isolated Queen Pawns"). |
+| **UX/UI** | Traditional 2010s portal design | Distraction-free, dark-mode SaaS interface | Developer/Productivity tool aesthetics | **Linear/Cursor-inspired UI**, keyboard-centric, high performance. |

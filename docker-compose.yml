@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    container_name: chessmentor_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chessadmin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chesssecret}
+      POSTGRES_DB: ${POSTGRES_DB:-chessmentor}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chessadmin} -d ${POSTGRES_DB:-chessmentor}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    container_name: chessmentor_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER:-chessadmin}:${POSTGRES_PASSWORD:-chesssecret}@db:5432/${POSTGRES_DB:-chessmentor}
+      - CORS_ORIGINS=http://localhost:3000
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: chessmentor_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

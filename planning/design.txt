@@ -1,0 +1,106 @@
+UI/UX Product Design Specification
+Project: ChessMentor AI
+Author: Senior Product Designer (ex-Linear, ex-Chess.com) Date: July 2026
+
+1. Design Philosophy
+The design language of ChessMentor AI bridges the gap between Linear's uncompromising, high-performance minimalism and Chess.com's highly interactive, community-driven interface.
+
+The application is Dark-Mode First. It is designed to feel like a professional, premium tool for serious improvement, devoid of the cartoonish clutter found in casual games. The interface must get out of the way of the chess board while making the AI's insights feel magical and immediate.
+
+2. Design System
+Color Palette
+We utilize a deep, moody palette with high-contrast, neon-adjacent accents for critical information, inspired by modern developer tools.
+
+Backgrounds:
+Base: #0E0F11 (Deepest Charcoal, almost black)
+Surface: #16181D (Elevated cards, sidebars)
+Surface Hover: #21242B
+Accents (The "Mentor" Glow):
+Primary AI: #6366F1 (Indigo - used for AI chat bubbles, active states)
+Primary AI Glow: rgba(99, 102, 241, 0.2)
+Chess Evaluation Colors:
+Brilliant Move: #2DD4BF (Teal)
+Good/Best Move: #4ADE80 (Green)
+Inaccuracy: #FBBF24 (Amber)
+Mistake: #F97316 (Orange)
+Blunder: #EF4444 (Crimson Red)
+Text:
+Primary: #F9FAFB (Off-white)
+Secondary: #9CA3AF (Cool Gray)
+Typography
+Primary Interface Font: Inter Clean, highly legible at small sizes, perfect for dense analytical data and chat interfaces.
+Display/Serif Font: Instrument Serif Used sparingly for the logo, landing page hero text, and grandmaster quotes to evoke the classical, timeless nature of chess.
+Monospace: JetBrains Mono Used for displaying PGNs, FENs, and specific engine statistics (e.g., +1.45, Depth 24).
+3. Components
+Buttons:
+Primary: Solid Indigo background, slight inner shadow for depth. On hover, the button subtly scales up (1.02x) and gains a soft glow.
+Secondary: Transparent background with a 1px solid border (#374151).
+Cards & Containers:
+1px border (#272A30) with a very subtle linear gradient overlay.
+"Glassmorphism" is used exclusively for floating contextual menus on the chessboard.
+Chat Bubbles (AI Mentor):
+User messages are aligned right in a dark gray bubble.
+AI messages are aligned left with a subtle Indigo gradient edge and a persistent, slow-pulsing "breathing" animation when generating text.
+Evaluation Bar:
+A sleek, 4px wide vertical bar docked to the left of the board. Smooth, spring-physics-based transitions when the evaluation swings.
+4. Layouts
+Chess Board Layout (The Core)
+Board Style: 2D, flat, minimalist pieces (e.g., standard Neo or a bespoke minimalist set). The board squares are dark gray (#2A2B2E) and soft white (#D1D5DB).
+Highlights: Last move is highlighted with a soft, semi-transparent yellow.
+Controls: A floating, pill-shaped control bar (Linear style) sits directly below the board containing [<] [Play] [>] [Flip] [Settings].
+Dashboard Layout
+Left Sidebar: Slim navigation rail containing: Home, Analyze, Puzzles, Analytics, Settings.
+Main View: A masonry grid layout.
+Top Row: A greeting ("Welcome back, Nick") next to a sparkline graph of their recent ELO trajectory.
+Middle: "Recent Games" listed as sleek horizontal rows with win/loss indicators and a 1-click "Ask AI" button.
+Right Column: "Daily Focus" card suggesting a specific puzzle theme based on yesterday's blunders.
+AI Review Screen
+Layout: Split view.
+Left (55%): The Chessboard and evaluation bar.
+Right (45%): The "Mentor Panel".
+Mentor Panel: Behaves like a modern chat interface. The top shows a graphical timeline of the game (advantage graph). Below is the scrollable chat.
+Interaction: Clicking a move on the timeline automatically scrolls the chat to the AI's explanation of that move, and updates the board.
+Analytics Screen
+Visuals: Highly inspired by Linear's cycle/issue graphs.
+Components:
+Skill Radar Chart: Compares Opening, Tactics, Endgames, and Time Management.
+Blunder Heatmap: A visual grid showing which squares or pieces the user blunders most frequently (e.g., highlighted f7 square).
+Training Screen (Guess the Move)
+Layout: Zen mode. The sidebar disappears.
+Focus: The board is centered. At the top, in large text: "Find the winning tactic you missed against xX_Sniper_Xx".
+Feedback: If the user guesses wrong, the board shakes slightly, and the AI slides in a hint from the right side.
+Landing Page
+Hero Section: A stunning, slightly tilted 3D render of a chessboard floating in a dark void. As the user moves the mouse, the lighting on the pieces shifts (parallax effect).
+Headline: "Grandmaster coaching, powered by AI." in Instrument Serif.
+Social Proof: Scrollable marquee of user testimonials and ELO gains.
+5. Responsive Design
+Mobile Layout (iOS/Android)
+Navigation: Bottom tab bar (Home, Analyze, Profile).
+AI Review Screen: The board takes up the top 40% of the screen and remains sticky. The Mentor Chat is a bottom-sheet that takes up the remaining 60%. Users can swipe the chat down to see the full board if needed.
+Landscape Mode: Not supported on mobile phones to prevent UI cramping, but fully supported on tablets.
+Tablet Layout (iPad)
+Bridges mobile and desktop. The left sidebar collapses into a thin rail with icons only.
+The AI Review split screen adjusts to 50/50.
+Touch targets on the board are increased by 15% to accommodate fingers.
+6. User Interactions and Animations
+Piece Movement:
+Drag and Drop: The piece lifts off the board with a slight drop shadow.
+Release: Snaps to the square with a satisfying "ease-out-back" CSS transition (a slight bounce).
+Captures: The captured piece quickly fades and scales down, rather than instantly vanishing.
+AI Chat Streaming:
+Text does not appear instantly. It streams in smoothly, token by token, with a very slight fade-in on each word to reduce the jarring "stutter" common in standard LLM UI integrations.
+The "Blunder" Effect:
+If a user plays a blunder during analysis, the screen border flashes a subtle red (rgba(239, 68, 68, 0.1)) for 200ms, and the UI gently vibrates (utilizing the device's Haptic Engine via the Web Haptics API on mobile).
+Navigation Transitions:
+Switching between Dashboard and Analysis uses a cross-fade and a subtle 10px Y-axis slide, maintaining spatial awareness.
+7. Accessibility (a11y)
+Color Blindness Modes:
+Standard red/green (Mistake vs. Best Move) is problematic for colorblind users. A toggle in settings shifts the evaluation palette to Blue/Orange (Deuteranopia friendly) or uses distinctive iconography (e.g., a Star for best move, an 'X' for blunder) alongside colors.
+Keyboard Navigation:
+Full support for playing games and analyzing via keyboard.
+Left/Right Arrows: Step backward/forward in the game.
+Spacebar: Focus the AI chat input field.
+Enter: Submit move in standard algebraic notation (e.g., typing "Nf3" and hitting enter moves the piece).
+Screen Readers (ARIA):
+Board state is announced dynamically (e.g., "White moves Knight to f3. Position is equal.").
+ARIA Live Regions are used for the AI Mentor's streaming text so visually impaired users can hear the explanation as it generates.

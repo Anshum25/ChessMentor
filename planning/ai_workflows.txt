@@ -1,0 +1,40 @@
+# AI System Workflows
+
+## Workflow 1: Real-time Move Analysis
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant Gateway
+    participant StockfishSvc
+    participant LLMSvc
+    participant AnalyticsSvc
+
+    User->>Frontend: Makes Move (Nf3)
+    Frontend->>Gateway: POST /analyze-move (FEN, Move)
+    Gateway->>StockfishSvc: Request Eval (Depth 20)
+    StockfishSvc-->>Gateway: Eval (+1.5), Best Line
+    Gateway->>LLMSvc: Request Explanation (FEN, Eval)
+    LLMSvc-->>Frontend: Stream LLM Explanation text
+    Gateway->>AnalyticsSvc: Async update blunder/accuracy metrics
+```
+
+## Workflow 2: Post-Game Processing & Puzzle Generation
+
+```mermaid
+sequenceDiagram
+    participant GameSvc
+    participant AnalysisSvc
+    participant WeaknessSvc
+    participant PuzzleGen
+    participant DB
+
+    GameSvc->>AnalysisSvc: Game Finished (Trigger Full Sweep)
+    AnalysisSvc->>AnalysisSvc: Identify Blunders & Turning Points
+    AnalysisSvc->>WeaknessSvc: Send Blunder FENs & Tags
+    WeaknessSvc->>DB: Update User Radar Chart (e.g. Tactical Vision -5)
+    WeaknessSvc->>PuzzleGen: Request Custom Puzzle for FEN
+    PuzzleGen->>DB: Store new Personalized Puzzle
+    PuzzleGen-->>GameSvc: Notification: "New Puzzles Ready based on your last game!"
+```

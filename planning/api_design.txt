@@ -1,0 +1,142 @@
+# REST API Design Document
+Project: ChessMentor AI
+
+## 1. Authentication
+- **Method:** POST
+  **Endpoint:** `/api/v1/auth/register`
+  **Purpose:** Register a new user.
+  **Request:** `{ "username": "player1", "email": "p@example.com", "password": "pwd" }`
+  **Response:** `201 Created` - `{ "id": "uuid", "username": "player1", "token": "jwt" }`
+  **Authorization:** None
+  **Error Codes:** 400 Bad Request, 409 Conflict (Email/User exists)
+
+- **Method:** POST
+  **Endpoint:** `/api/v1/auth/login`
+  **Purpose:** Authenticate user and issue JWT.
+  **Request:** `{ "email": "p@example.com", "password": "pwd" }`
+  **Response:** `200 OK` - `{ "token": "jwt", "user": { "id": "uuid", "username": "player1" } }`
+  **Authorization:** None
+  **Error Codes:** 401 Unauthorized
+
+## 2. Games
+- **Method:** POST
+  **Endpoint:** `/api/v1/games`
+  **Purpose:** Create or import a new game (PGN).
+  **Request:** `{ "pgn": "1. e4 e5...", "source": "lichess" }`
+  **Response:** `201 Created` - `{ "game_id": "uuid", "status": "imported" }`
+  **Authorization:** Bearer Token (User)
+  **Error Codes:** 400 Bad Request, 401 Unauthorized
+
+- **Method:** GET
+  **Endpoint:** `/api/v1/games/{gameId}`
+  **Purpose:** Fetch full game data.
+  **Request:** None
+  **Response:** `200 OK` - `{ "id": "uuid", "pgn": "...", "moves": [...] }`
+  **Authorization:** Bearer Token (User/Admin)
+  **Error Codes:** 401 Unauthorized, 404 Not Found
+
+## 3. Moves
+- **Method:** POST
+  **Endpoint:** `/api/v1/games/{gameId}/moves`
+  **Purpose:** Record a move in an active game/analysis session.
+  **Request:** `{ "notation": "Nf3", "fen_after": "..." }`
+  **Response:** `201 Created` - `{ "move_id": "uuid" }`
+  **Authorization:** Bearer Token (User)
+  **Error Codes:** 400 Bad Request, 401 Unauthorized, 404 Not Found
+
+## 4. Stockfish
+- **Method:** POST
+  **Endpoint:** `/api/v1/engine/evaluate`
+  **Purpose:** Request Stockfish evaluation for a specific FEN.
+  **Request:** `{ "fen": "rnbqk...", "depth": 20 }`
+  **Response:** `200 OK` - `{ "evaluation": 1.45, "best_move": "e4", "lines": [...] }`
+  **Authorization:** Bearer Token (User)
+  **Error Codes:** 400 Bad Request, 401 Unauthorized, 429 Too Many Requests
+
+## 5. Analysis
+- **Method:** POST
+  **Endpoint:** `/api/v1/analysis`
+  **Purpose:** Trigger full game analysis.
+  **Request:** `{ "game_id": "uuid", "target_depth": 18 }`
+  **Response:** `202 Accepted` - `{ "analysis_id": "uuid", "status": "pending" }`
+  **Authorization:** Bearer Token (Premium User)
+  **Error Codes:** 401 Unauthorized, 403 Forbidden, 404 Not Found
+
+## 6. LLM
+- **Method:** POST
+  **Endpoint:** `/api/v1/mentor/chat`
+  **Purpose:** Send user question to the AI mentor.
+  **Request:** `{ "game_id": "uuid", "move_id": "uuid", "message": "Why is this a blunder?" }`
+  **Response:** `200 OK` - `{ "reply": "Because it allows a fork...", "tokens_used": 150 }`
+  *(Note: WebSocket alternative at `wss://api/v1/mentor/stream`)*
+  **Authorization:** Bearer Token (User)
+  **Error Codes:** 401 Unauthorized, 429 Too Many Requests
+
+## 7. Statistics
+- **Method:** GET
+  **Endpoint:** `/api/v1/statistics/{userId}`
+  **Purpose:** Get user analytics and blunder rates.
+  **Request:** None
+  **Response:** `200 OK` - `{ "total_games": 100, "blunder_rate": 0.05, "weaknesses": ["Endgame"] }`
+  **Authorization:** Bearer Token (User)
+  **Error Codes:** 401 Unauthorized, 404 Not Found
+
+## 8. Profile
+- **Method:** GET
+  **Endpoint:** `/api/v1/profile`
+  **Purpose:** Get current user profile.
+  **Request:** None
+  **Response:** `200 OK` - `{ "id": "uuid", "username": "player1", "settings": {...} }`
+  **Authorization:** Bearer Token
+  **Error Codes:** 401 Unauthorized
+
+- **Method:** PUT
+  **Endpoint:** `/api/v1/profile/settings`
+  **Purpose:** Update user settings.
+  **Request:** `{ "theme": "dark", "board_style": "neo" }`
+  **Response:** `200 OK` - `{ "status": "updated" }`
+  **Authorization:** Bearer Token
+  **Error Codes:** 400 Bad Request, 401 Unauthorized
+
+## 9. Puzzles
+- **Method:** GET
+  **Endpoint:** `/api/v1/puzzles/daily`
+  **Purpose:** Fetch personalized daily puzzles.
+  **Request:** None
+  **Response:** `200 OK` - `[ { "id": "uuid", "fen": "...", "theme": "fork" } ]`
+  **Authorization:** Bearer Token
+  **Error Codes:** 401 Unauthorized
+
+- **Method:** POST
+  **Endpoint:** `/api/v1/puzzles/{puzzleId}/attempt`
+  **Purpose:** Submit a puzzle solution attempt.
+  **Request:** `{ "solved": true, "time_taken_ms": 15000 }`
+  **Response:** `200 OK` - `{ "new_puzzle_rating": 1520 }`
+  **Authorization:** Bearer Token
+  **Error Codes:** 400 Bad Request, 401 Unauthorized, 404 Not Found
+
+## 10. Lessons
+- **Method:** GET
+  **Endpoint:** `/api/v1/lessons`
+  **Purpose:** List available lessons.
+  **Request:** None
+  **Response:** `200 OK` - `[ { "id": "uuid", "title": "Basic Forks", "difficulty": 1 } ]`
+  **Authorization:** None/Bearer
+  **Error Codes:** None
+
+- **Method:** POST
+  **Endpoint:** `/api/v1/lessons/{lessonId}/progress`
+  **Purpose:** Update lesson progress.
+  **Request:** `{ "progress_percent": 100 }`
+  **Response:** `200 OK` - `{ "status": "updated" }`
+  **Authorization:** Bearer Token
+  **Error Codes:** 400 Bad Request, 401 Unauthorized
+
+## 11. Admin
+- **Method:** GET
+  **Endpoint:** `/api/v1/admin/users`
+  **Purpose:** List all users (paginated).
+  **Request:** `?page=1&limit=50`
+  **Response:** `200 OK` - `{ "users": [...], "total": 500 }`
+  **Authorization:** Bearer Token (Admin Role)
+  **Error Codes:** 401 Unauthorized, 403 Forbidden

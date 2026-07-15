@@ -1,0 +1,53 @@
+# AI Architecture Design
+Project: ChessMentor AI
+
+## 1. System Modules
+
+### 1. Stockfish (Classical AI)
+- **Inputs:** FEN, target depth, multipv lines.
+- **Outputs:** Evaluation (centipawns), best moves, variations.
+- **Responsibilities:** Ground truth calculation.
+- **Scalability:** Cloud worker pool (Redis/Celery) scaling on CPU usage.
+
+### 2. Large Language Model (Generative AI)
+- **Inputs:** System prompt, FEN, Stockfish eval, Chat history.
+- **Outputs:** Streamed natural language coaching.
+- **Responsibilities:** Translating engine data into pedagogical advice.
+
+### 3. Prompt Engine
+- **Inputs:** Raw data from UI, Engine, and User Profile.
+- **Outputs:** Highly structured context string.
+- **Responsibilities:** Assembling context window, RAG retrieval injection, formatting JSON structures for the LLM.
+
+### 4. Coaching Engine
+- **Responsibilities:** Managing the "Persona" (e.g., Aggressive Coach, Patient Mentor), keeping track of the active lesson plan.
+
+### 5. Recommendation Engine
+- **Responsibilities:** Suggesting the next puzzle, lesson, or opening study based on recent game losses.
+
+### 6. Learning & Analytics Engine
+- **Responsibilities:** Categorizing blunders. Ingests PGNs, maps mistakes to themes (Forks, Pins, Endgame).
+
+### 7. Puzzle Generator
+- **Inputs:** FEN of a blunder, Stockfish refutation.
+- **Outputs:** A structured puzzle JSON (Starting FEN, solution sequence).
+- **Responsibilities:** Automatically creating playable puzzles from user games.
+
+## 2. LLM Provider Abstraction Layer
+
+To prevent vendor lock-in, all LLM calls pass through a unified interface.
+
+```typescript
+interface LLMProvider {
+  generateStream(prompt: PromptConfig): AsyncIterable<string>;
+  countTokens(prompt: string): number;
+  getName(): string;
+}
+```
+
+**Internal Workflow:**
+1. Chat Service requests a response.
+2. Abstraction layer checks config (e.g., Use Groq for fast/simple chats, OpenAI GPT-4o for complex endgames).
+3. Adapters translate the `PromptConfig` to the specific API format (OpenAI format, Anthropic format).
+4. Handles rate limits and automatically falls back: `Primary: OpenAI -> Fallback: Gemini -> Fallback: Groq (Llama 3)`.
+5. Logs token usage and latency centrally.

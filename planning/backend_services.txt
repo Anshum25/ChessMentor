@@ -1,0 +1,33 @@
+# Backend Services Architecture
+
+## 1. API Gateway
+- **Responsibilities:** Routing, JWT Validation, Rate Limiting, SSL Termination.
+
+## 2. Authentication Service
+- **Responsibilities:** Manage users, OAuth, issue tokens.
+- **DB Ownership:** `users`, `settings`.
+
+## 3. Game Service
+- **Responsibilities:** PGN parsing, game history CRUD, external API sync.
+- **DB Ownership:** `games`, `moves`.
+- **APIs:** POST `/games/import`, GET `/games/{id}`.
+
+## 4. Stockfish Analysis Service (Worker Pool)
+- **Responsibilities:** Execute engine calculations at scale.
+- **Dependencies:** Redis (Queue).
+- **DB Ownership:** `stockfish_evaluations`.
+- **Scalability:** Horizontal scaling of bare-metal or compute-optimized VMs based on Redis queue length.
+
+## 5. AI / Mentor Service
+- **Responsibilities:** Context assembly, calling LLM Abstraction Layer, WebSocket streaming.
+- **Dependencies:** Game Service (for FEN), Stockfish Service (for eval), LLM APIs.
+- **DB Ownership:** `ai_explanations`, `game_reviews`.
+
+## 6. Statistics & Recommendation Service
+- **Responsibilities:** Aggregating blunders, updating user radars, generating personalized puzzles.
+- **DB Ownership:** `user_weaknesses`, `puzzles`.
+
+## Common Infrastructure
+- **Caching:** Redis for session states and active FEN evaluations.
+- **Logging/Monitoring:** DataDog APM, JSON structured logs via Winston.
+- **Future gRPC:** Internal microservice communication (e.g., Game Svc -> AI Svc) will migrate to gRPC for performance.

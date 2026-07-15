@@ -1,0 +1,23 @@
+# UX Information Architecture
+
+## 1. Dashboard
+- **Purpose:** Central hub for recent activity and immediate actions.
+- **Widgets:** ELO Sparkline, Recent Games List, "Daily Focus" (suggested puzzle), AI Insights summary.
+- **Actions:** Quick import PGN, Sync Lichess.
+- **Empty State:** "Connect your account or upload a game to generate your first AI insights."
+
+## 2. Analysis / AI Coach Workspace
+- **Purpose:** Deep game review and AI interaction.
+- **Layout:** Split pane (Board Left 60%, Chat/Eval Right 40%).
+- **Widgets:** Evaluation Bar, Move List (Algebraic), AI Chat Interface.
+- **Actions:** Step through moves, Type question to AI, Toggle Engine lines.
+- **Loading State:** Skeleton pulses on the chat panel while LLM generates the first token.
+
+## 3. Analytics (Profile)
+- **Purpose:** Long-term skill tracking.
+- **Widgets:** Skill Radar Chart (Openings, Tactics, Endgames), Blunder Heatmap, Time-management graph.
+- **User Flow:** Click a weak area (e.g., "Endgames") -> Redirects to generated Endgames puzzle set.
+
+## 4. Settings
+- **Purpose:** Preferences and AI customization.
+- **Widgets:** Theme toggles, Engine depth preferences, AI Persona selector (e.g., "Grandmaster", "Friendly Tutor").

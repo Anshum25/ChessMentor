@@ -1,0 +1,28 @@
+# Feature Prioritization (MoSCoW)
+Project: ChessMentor AI
+
+## 1. Must Have (MVP - Version 1.0)
+*Targeting the Product Hunt Launch*
+- **PGN Import & Interactive Board** (Effort: Low, AI: No)
+- **Stockfish Background Analysis** (Effort: Med, AI: No)
+- **Conversational LLM Mentor (Chat)** (Effort: High, AI: Yes)
+- **Basic Mistake Categorization** (Effort: Med, AI: Yes)
+- **Dark-mode, high-performance UI** (Effort: High, AI: No)
+*Business Value:* Extremely High. This proves the core USP: conversing with your chess game.
+
+## 2. Should Have (Fast Follows - V1.1)
+- **OAuth Sync (Chess.com / Lichess)** (Effort: Med)
+- **Automated Puzzle Generation from Blunders** (Effort: High)
+- **Personalized Analytics Dashboard (Skill Radar)** (Effort: Med)
+- **Export Game Report to PDF/Notion** (Effort: Low)
+
+## 3. Could Have (V2.0)
+- **Voice-to-Text Coaching Chat**
+- **"Guess the Move" Interactive Training Mode**
+- **Mobile App (React Native)**
+- **Human Coach Dashboard (Enterprise/B2B)**
+
+## 4. Future Vision
+- **Real-time Voice Companion during bot matches**
+- **AR/VR Chess Board with spatial audio coaching**
+- **LLM-generated Video summaries of tournament games**

@@ -1,0 +1,35 @@
+# Expanded PostgreSQL Database Schema
+Project: ChessMentor AI
+
+## 1. ER Diagram Summary
+Users (1) --- (1) Settings
+Users (1) --- (N) Games
+Users (1) --- (N) Ratings
+Users (1) --- (N) Statistics
+Users (1) --- (N) Achievements
+Users (1) --- (N) Sessions
+Users (1) --- (N) Audit_Logs
+Users (1) --- (N) API_Usage
+Games (1) --- (N) Moves
+Games (1) --- (1) Game_Reviews
+Moves (1) --- (1) Move_Analysis
+Moves (1) --- (1) Stockfish_Evaluations
+Moves (1) --- (N) AI_Explanations
+Openings (1) --- (N) Games
+Games (1) --- (N) Puzzle_Library (generated from)
+
+## 2. Table Specifications (Key Tables)
+
+- **`users`**: Purpose: Core identity. Columns: id, email, pass_hash, role. Type: UUID PK.
+- **`games`**: Purpose: Stores played/imported matches. Columns: id, white_id, black_id, pgn, result, played_at. Indexes: (white_id, played_at).
+- **`moves`**: Purpose: Granular game states. Columns: id, game_id, move_number, fen, notation. Partitioned by: `played_at`.
+- **`stockfish_evaluations`**: Purpose: Cache engine results. Columns: move_id (PK), eval_cp, depth, best_lines (JSONB). 
+- **`ai_explanations`**: Purpose: LLM outputs. Columns: id, move_id, user_id, prompt_tokens, explanation_text.
+- **`user_weaknesses`**: Purpose: Analytical tracking. Columns: user_id, category (e.g., 'Pin', 'Endgame'), frequency, severity_score.
+- **`api_usage`**: Purpose: Billing/Cost tracking. Columns: user_id, endpoint, tokens_used, compute_ms, timestamp.
+- **`audit_logs`**: Purpose: Security. Columns: id, user_id, action, ip_address, timestamp.
+
+## 3. Database Architecture Details
+- **Partitioning:** `moves`, `stockfish_evaluations`, and `api_usage` heavily partitioned by month to ensure index sizes fit in RAM.
+- **Constraints:** Strict Foreign Keys with `ON DELETE CASCADE` for game-related entities.
+- **JSONB Usage:** `best_lines` and `solution_moves` (in puzzles) stored as JSONB for flexible frontend rendering without complex multi-table joins.

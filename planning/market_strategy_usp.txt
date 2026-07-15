@@ -1,0 +1,37 @@
+# Product Strategy & Unique Selling Proposition (USP)
+Project: ChessMentor AI
+
+## 1. Market Gaps & Opportunities (Selection of Top 20)
+
+### What Users Struggle With
+- **Beginners:** "Engine says I blundered, but I don't see the threat."
+- **Intermediate:** "I memorized the opening, but I don't know the middle-game plan."
+- **Advanced:** "I need deep analysis on obscure lines without burning my own CPU."
+
+### Unsolved Opportunities
+1. Conversational Q&A about specific alternative moves ("What if I pushed pawn?").
+2. Automated transformation of user blunders into spaced-repetition puzzles.
+3. Heatmap of board squares where the user most frequently blunders.
+4. Voice-to-text post-game review while commuting.
+5. "Guess the Move" mode that pauses during analysis at critical turning points.
+6. Opening preparation tool that simulates specific opponent styles.
+7. Explaining endgame principles (Opposition, Key Squares) via natural language.
+8. Dashboard tracking specific tactical motifs (e.g., "Your defense against forks improved 20%").
+9. AI detecting tilt (fast, bad moves) and suggesting a break.
+10. Translating GM games into beginner-friendly story formats.
+11. Exporting personalized "Mistake Reports" to PDF.
+12. Haptic feedback on mobile for blunders during review.
+13. Command Palette (Cmd+K) for rapid navigation in chess apps.
+14. Inline variations displayed like code diffs (Git style).
+15. Focus mode (Zen) that hides all ELO and chat during training.
+16. AI Coach adjusting its tone (Harsh vs Encouraging) based on settings.
+17. Integration with Notion to export study notes.
+18. Real-time token streaming for zero-latency feel during analysis.
+19. Visual advantage graphs that annotate *why* the graph spiked.
+20. Pricing model based on AI compute rather than arbitrary puzzle limits.
+
+## 2. Unique Selling Proposition (USP)
+
+**"ChessMentor AI is not a game platform; it is a premium AI coaching workspace."**
+
+Unlike Chess.com (cluttered, static templates) or Lichess (clinical, engine-only), ChessMentor AI brings the productivity and design standards of modern SaaS (Linear, Cursor) to chess improvement. It is the only platform that uses interactive LLMs grounded in deep Stockfish analysis to let you *converse* with your games, automatically turning your unique weaknesses into personalized, daily training regimens.

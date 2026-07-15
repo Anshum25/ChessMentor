@@ -1,0 +1,165 @@
+# PostgreSQL Database Architecture Design
+## Project: ChessMentor AI
+
+---
+
+### 1. Entity-Relationship (ER) Diagram
+
+```mermaid
+erDiagram
+    USERS ||--|| SETTINGS : "configures"
+    USERS ||--|| STATISTICS : "tracks"
+    USERS ||--o{ RATINGS : "has"
+    USERS ||--o{ ACHIEVEMENTS : "earns"
+    USERS ||--o{ GAMES : "plays as White"
+    USERS ||--o{ GAMES : "plays as Black"
+    USERS ||--o{ USER_PUZZLES : "attempts"
+    USERS ||--o{ USER_LESSONS : "takes"
+    USERS ||--o{ AI_REVIEWS : "requests"
+    
+    OPENINGS ||--o{ GAMES : "categorizes"
+    
+    GAMES ||--o{ MOVES : "contains"
+    GAMES ||--o| GAME_ANALYSIS : "has"
+    GAMES ||--o{ PUZZLES : "generates"
+    
+    MOVES ||--o{ AI_REVIEWS : "is reviewed in"
+    
+    GAME_ANALYSIS ||--o{ AI_REVIEWS : "generates"
+    
+    PUZZLES ||--o{ USER_PUZZLES : "is solved in"
+    LESSONS ||--o{ USER_LESSONS : "progressed in"
+```
+
+---
+
+### 2. Table Definitions & Relationships
+
+#### 2.1 Core User Domain
+- **`users`**
+  - **PK:** `id` (UUID)
+  - **Columns:** `username` (VARCHAR, Unique), `email` (VARCHAR, Unique), `password_hash` (VARCHAR), `created_at` (TIMESTAMP), `last_login` (TIMESTAMP)
+  - **Description:** Central entity for authentication and profile data.
+
+- **`settings`**
+  - **PK/FK:** `user_id` (UUID, references `users`)
+  - **Columns:** `theme` (VARCHAR), `board_style` (VARCHAR), `engine_depth_pref` (INT), `color_blind_mode` (BOOLEAN)
+  - **Description:** 1:1 relationship with `users`. Separated to keep the core users table lightweight during auth lookups.
+
+#### 2.2 Progression & Gamification
+- **`ratings`**
+  - **PK:** `id` (UUID)
+  - **FK:** `user_id` (UUID, references `users`)
+  - **Columns:** `category` (VARCHAR - e.g., 'rapid', 'blitz', 'puzzles'), `elo_score` (INT), `updated_at` (TIMESTAMP)
+  - **Description:** 1:N relationship. Tracks current ELO across different time controls.
+
+- **`statistics`**
+  - **PK/FK:** `user_id` (UUID, references `users`)
+  - **Columns:** `total_games`, `wins`, `losses`, `draws`, `tactical_blunder_rate` (FLOAT), `avg_accuracy` (FLOAT)
+  - **Description:** 1:1 relationship. Aggregated stats updated asynchronously.
+
+- **`achievements`**
+  - **PK:** `id` (UUID)
+  - **FK:** `user_id` (UUID, references `users`)
+  - **Columns:** `badge_name` (VARCHAR), `description` (TEXT), `unlocked_at` (TIMESTAMP)
+
+#### 2.3 Chess Engine & Game Domain
+- **`openings`**
+  - **PK:** `id` (UUID)
+  - **Columns:** `eco_code` (VARCHAR - e.g., 'C50'), `name` (VARCHAR - e.g., 'Giuoco Piano'), `starting_fen` (VARCHAR)
+  - **Description:** Standardized dictionary of chess openings.
+
+- **`games`**
+  - **PK:** `id` (UUID)
+  - **FKs:** `white_player_id`, `black_player_id` (UUID, nullable for bots/guests), `opening_id` (UUID)
+  - **Columns:** `external_id` (VARCHAR - e.g., Lichess ID), `result` (VARCHAR), `pgn` (TEXT), `time_control` (VARCHAR), `played_at` (TIMESTAMP)
+  - **Description:** Core game record. 
+
+- **`moves`**
+  - **PK:** `id` (UUID)
+  - **FK:** `game_id` (UUID, references `games`)
+  - **Columns:** `move_number` (INT), `color` (CHAR(1)), `notation` (VARCHAR), `fen_after` (VARCHAR), `time_taken_ms` (INT)
+  - **Description:** Granular move-by-move data for deep engine analysis and UI playback.
+
+#### 2.4 AI & Analysis Domain
+- **`game_analysis`**
+  - **PK:** `id` (UUID)
+  - **FK:** `game_id` (UUID, references `games`, Unique)
+  - **Columns:** `status` (VARCHAR - pending/completed), `stockfish_depth` (INT), `accuracy_white` (FLOAT), `accuracy_black` (FLOAT), `analyzed_at` (TIMESTAMP)
+  - **Description:** 1:1 mapped to a Game. Represents the overarching engine sweep.
+
+- **`ai_reviews`**
+  - **PK:** `id` (UUID)
+  - **FKs:** `analysis_id` (UUID), `move_id` (UUID), `user_id` (UUID)
+  - **Columns:** `evaluation_cp` (INT - Centipawns), `classification` (VARCHAR - 'Blunder', 'Best'), `llm_explanation` (TEXT), `prompt_tokens_used` (INT)
+  - **Description:** Stores the LLM-generated conversational coaching for specific pivotal moves.
+
+#### 2.5 Training Domain
+- **`puzzles`**
+  - **PK:** `id` (UUID)
+  - **FK:** `source_game_id` (UUID, nullable - if generated from a user's game)
+  - **Columns:** `starting_fen` (VARCHAR), `solution_moves` (JSONB), `theme` (VARCHAR), `elo_rating` (INT)
+  
+- **`user_puzzles`** (Join Table)
+  - **PK:** `user_id`, `puzzle_id`
+  - **Columns:** `solved` (BOOLEAN), `attempts` (INT), `time_taken_ms` (INT), `attempted_at` (TIMESTAMP)
+
+- **`lessons`**
+  - **PK:** `id` (UUID)
+  - **Columns:** `title` (VARCHAR), `content_markdown` (TEXT), `difficulty_level` (INT)
+
+- **`user_lessons`** (Join Table)
+  - **PK:** `user_id`, `lesson_id`
+  - **Columns:** `status` (VARCHAR - 'started', 'completed'), `progress_percent` (INT)
+
+---
+
+### 3. Normalization Strategy (3NF)
+- **1NF:** Arrays/Lists are avoided in standard columns. PGNs are kept whole in `games.pgn` strictly for export, but heavily queried game data is normalized out into the `moves` table. Puzzle `solution_moves` uses `JSONB` to guarantee ordered, atomized structural extraction without complex joins.
+- **2NF & 3NF:** Partial dependencies are eliminated. `Openings` are extracted into their own table rather than repeating ECO codes and names in the `games` table. `Settings` and `Statistics` are decoupled from the core `Users` table so authentication queries don't load unnecessary configuration data.
+
+---
+
+### 4. Indexing Strategy
+To ensure sub-millisecond query planning on high-traffic endpoints:
+
+- **B-Tree Indexes:**
+  - `idx_users_email` ON `users (email)`
+  - `idx_games_players` ON `games (white_player_id, black_player_id)`
+  - `idx_games_played_at` ON `games (played_at DESC)` (Crucial for dashboard feeds).
+  - `idx_moves_game_id_number` ON `moves (game_id, move_number)`
+  - `idx_ratings_user` ON `ratings (user_id, category)`
+- **GIN Indexes:**
+  - `idx_puzzles_theme` ON `puzzles USING GIN (themes)` (If themes evolve into a JSONB array for multi-tagging).
+- **Unique Indexes:**
+  - `idx_unique_analysis` ON `game_analysis (game_id)`
+
+---
+
+### 5. Constraints & Data Integrity
+- **Foreign Key Cascades:** 
+  - `ON DELETE CASCADE`: If a `game` is deleted, all `moves`, `game_analysis`, and `ai_reviews` belonging to that game are wiped to prevent orphaned records.
+- **Check Constraints:**
+  - `CHECK (result IN ('1-0', '0-1', '1/2-1/2', '*'))` on `games.result`.
+  - `CHECK (color IN ('W', 'B'))` on `moves.color`.
+  - `CHECK (elo_score > 0 AND elo_score < 4000)` on `ratings`.
+- **Not Null Constraints:**
+  - Strictly enforced on critical paths (e.g., `fen_after` in `moves`, `pgn` in `games`).
+
+---
+
+### 6. Future Scalability Configurations
+
+1. **Table Partitioning (Time-Series Data):**
+   - The `moves` and `ai_reviews` tables will grow massively (average 80 rows per game). 
+   - **Solution:** Declarative Range Partitioning by `played_at` (e.g., monthly partitions: `moves_2026_07`, `moves_2026_08`). This keeps index sizes in RAM manageable and makes archiving historical data trivial.
+
+2. **Database Sharding (Citus / Distributed SQL):**
+   - As we approach millions of users, PostgreSQL will be sharded on a `tenant_id` equivalent to `user_id`. 
+   - All `games`, `moves`, and `analysis` associated with a specific user will be co-located on the same physical shard to eliminate cross-node network latency during dashboard loads.
+
+3. **Read Replicas:**
+   - The Analytics Service and AI Prompt Builders heavily query historical games. We will route these `SELECT` queries to async Read Replicas, reserving the Primary DB instance strictly for `INSERT`/`UPDATE` transactions (e.g., writing new moves or stockfish evals).
+
+4. **Connection Pooling:**
+   - PgBouncer will be placed in front of the PostgreSQL cluster to handle the massive burst of connections stemming from the elastic Stockfish Worker instances scaling up and down based on queue depth.

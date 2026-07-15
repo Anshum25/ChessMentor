@@ -1,0 +1,168 @@
+System Architecture Design Document
+Project: ChessMentor AI
+Author: Principal Software Architect Date: July 2026
+
+1. Component Diagram
+mermaid
+graph TD
+    %% Clients
+    ClientWeb[Web Client (Next.js)]
+    ClientMob[Mobile Client (React Native)]
+    
+    %% API Gateway
+    APIGW[API Gateway / Load Balancer]
+    
+    %% Microservices
+    AuthSvc[Authentication Service]
+    GameSvc[Game & Ingestion Service]
+    ChatSvc[Mentor / Chat Service]
+    AnalyticSvc[Analytics & Puzzle Service]
+    
+    %% Message Broker
+    Broker[Message Broker (RabbitMQ / Kafka)]
+    
+    %% Workers
+    SFWorker[Stockfish Analysis Cluster]
+    
+    %% Databases
+    DB_SQL[(PostgreSQL - Primary DB)]
+    DB_Cache[(Redis - Cache & PubSub)]
+    DB_Vector[(Vector DB - RAG Context)]
+    Storage[(S3 - PGN & Assets)]
+    
+    %% External Services
+    ExtLLM[LLM Providers API]
+    ExtChess[Lichess / Chess.com APIs]
+    
+    %% Connections
+    ClientWeb -->|HTTPS / WSS| APIGW
+    ClientMob -->|HTTPS / WSS| APIGW
+    
+    APIGW --> AuthSvc
+    APIGW --> GameSvc
+    APIGW --> ChatSvc
+    APIGW --> AnalyticSvc
+    
+    GameSvc -->|Publish Task| Broker
+    Broker -->|Consume Task| SFWorker
+    
+    SFWorker --> DB_Cache
+    SFWorker --> DB_SQL
+    
+    GameSvc --> DB_SQL
+    GameSvc --> Storage
+    GameSvc --> ExtChess
+    
+    ChatSvc --> DB_Cache
+    ChatSvc --> DB_Vector
+    ChatSvc --> ExtLLM
+    
+    AnalyticSvc --> DB_SQL
+2. Data Flow Diagram
+Demonstrating the flow of a user asking for a move explanation.
+
+mermaid
+sequenceDiagram
+    participant User
+    participant Gateway as API Gateway
+    participant ChatSvc as Mentor Chat Service
+    participant Redis as Redis (State/Cache)
+    participant Worker as Stockfish Worker
+    participant LLM as External LLM API
+    
+    User->>Gateway: Ask: "Why is Knight to f5 bad?" (over WebSocket)
+    Gateway->>ChatSvc: Route WS message
+    ChatSvc->>Redis: Fetch Current Game State (FEN)
+    ChatSvc->>Worker: Request deep evaluation for current FEN
+    Worker-->>ChatSvc: Return evaluation (e.g., -4.5, mate in 6) & top lines
+    ChatSvc->>ChatSvc: Construct Prompt (FEN + Eval + Chat History)
+    ChatSvc->>LLM: Send Prompt to LLM Abstraction Layer
+    LLM-->>ChatSvc: Stream narrative response
+    ChatSvc-->>Gateway: Stream tokens via WebSocket
+    Gateway-->>User: Render streaming explanation on UI
+3. Request Flow
+Client Interaction: The user makes a move on the board and types a question: "Is this the right plan?"
+Gateway Routing: The request hits the API Gateway. The Gateway validates the JWT, applies rate limits, and routes the WebSocket stream to the Mentor Chat Service.
+Context Hydration: The Chat Service fetches the active game session and current board state (FEN) from Redis.
+Engine Query: The Chat Service checks if the position is already analyzed in Redis. If not, it requests an evaluation from the Stockfish Worker Cluster.
+Prompt Construction: Once engine data is retrieved, the Chat Service constructs a prompt combining:
+System Persona Instructions.
+User context (ELO rating, known weaknesses).
+Board state (FEN).
+Stockfish output (Centipawns, top 3 engine lines).
+Recent chat history.
+LLM Invocation: The prompt is sent through the AI Provider Abstraction Layer to the primary LLM (e.g., GPT-4o).
+Response Streaming: As the LLM generates tokens, the Chat Service streams them back through the Gateway to the user's client, providing a real-time, responsive experience.
+4. Folder Structure
+Assuming a Turborepo/Monorepo structure for seamless code sharing.
+
+text
+chessmentor-ai-monorepo/
+├── apps/
+│   ├── web-app/               # Next.js web client
+│   └── mobile-app/            # React Native client
+├── packages/
+│   ├── chess-logic/           # Shared PGN parsing, FEN generation, rules
+│   ├── ai-core/               # Shared prompts, LLM abstraction layer
+│   ├── ui-components/         # Shared React components (Design System)
+│   └── types/                 # Shared TypeScript interfaces
+├── services/
+│   ├── api-gateway/           # NGINX/Envoy or Node.js Apollo Federation
+│   ├── auth-service/          # User authentication and session logic
+│   ├── game-service/          # Game ingestion, PGN processing
+│   ├── chat-service/          # WebSockets, LLM orchestration
+│   ├── analytics-service/     # Puzzle generation, skill tracking
+│   └── worker-stockfish/      # Python/C++ background workers for Engine
+├── infrastructure/
+│   ├── terraform/             # AWS/GCP provisioning
+│   └── k8s/                   # Kubernetes manifests and Helm charts
+└── docker-compose.yml
+5. Service Responsibilities
+API Gateway: Centralized entry point. Handles SSL termination, rate limiting, JWT authentication verification, and routes REST/WebSocket traffic to appropriate microservices.
+Authentication Service: Manages user registration, OAuth flows, roles, and issues/validates JWTs.
+Game Service: Responsible for importing games, parsing PGNs, validating move legality, storing game metadata, and pushing heavy analysis tasks to the message broker.
+Chat/Mentor Service: Manages persistent WebSocket connections, orchestrates LLM prompts, queries the Vector DB for RAG, and streams AI responses back to the client.
+Analytics Service: Aggregates user blunders, categorizes mistakes, updates user skill profiles, and generates personalized daily puzzles.
+Stockfish Worker Cluster: A pool of state-less workers listening to the Message Broker. Responsible solely for running deep engine evaluations and storing results in the cache.
+6. Database Responsibilities
+PostgreSQL (Relational Primary): Stores rigid, transactional data. Users, game metadata (headers, players, results), billing info, and analytical tracking data.
+Redis (In-Memory Cache): Manages session states, rate limits, WebSocket Pub/Sub scaling, and caches highly requested Stockfish evaluations. Also serves as the backing store for the Message Broker (e.g., via BullMQ/Celery).
+Vector Database (Pinecone / PgVector): Stores high-dimensional embeddings of chess opening theory, grandmaster game concepts, and endgame principles used by the Chat Service for Retrieval-Augmented Generation (RAG).
+Object Storage (AWS S3): Stores raw user PGN files, exported game archives, and user avatars.
+7. External Services
+Auth Provider: Auth0 or Clerk (offloads security compliance and social logins).
+AI Models: OpenAI, Anthropic, or Google Gemini APIs.
+Chess Integrations: Lichess API / Chess.com API (for syncing games via OAuth).
+Payment Gateway: Stripe (for premium subscriptions).
+Email/Communications: SendGrid / AWS SES.
+8. AI Provider Abstraction Layer
+To prevent vendor lock-in and ensure high availability, all LLM calls pass through an internal Abstraction Layer.
+
+Interface Segregation: Defines a standard LLMClient interface (generate(), stream(), countTokens()).
+Dynamic Routing: Routes requests to different models based on task complexity (e.g., use a cheaper model like Claude 3 Haiku for basic UI summarization, and GPT-4o for deep positional analysis).
+Fallback Mechanism: Automatically falls back to a secondary provider if the primary provider times out or returns a 5xx error.
+Cost Tracking: Intercepts responses to log token usage and calculate costs per user session.
+9. Logging
+Structured JSON Logging: All services output logs in JSON format (e.g., via Winston or Pino).
+Correlation IDs: Every incoming request at the Gateway is assigned a X-Correlation-ID. This ID is passed to all microservices and workers, allowing full traceability of a single request across the distributed system.
+Centralized Aggregation: Logs are shipped to a centralized platform (ELK Stack - Elasticsearch, Logstash, Kibana, or Datadog) for querying and alerting.
+10. Monitoring
+Metrics Collection: Prometheus scrapes /metrics endpoints exposed by every service.
+Dashboards: Grafana visualizes key system health metrics.
+Key Business Metrics to Monitor:
+llm_time_to_first_token: Latency of the AI Mentor.
+stockfish_queue_length: Number of pending engine analysis tasks.
+stockfish_nodes_per_second: Compute efficiency of the worker cluster.
+websocket_active_connections: Concurrency load on the Chat Service.
+APM (Application Performance Monitoring): Datadog or New Relic utilized for deep trace inspection and database query profiling.
+11. Error Handling
+Standardized API Responses: All REST APIs return errors using the RFC 7807 (Problem Details for HTTP APIs) standard.
+Circuit Breakers: Implemented (via libraries like Resilience4j or Opossum) around external calls (LLMs, Chess.com APIs). If an external service fails repeatedly, the circuit opens, preventing cascading failures.
+Dead Letter Queues (DLQ): Failed Stockfish analysis tasks (e.g., due to corrupt FENs) are routed to a DLQ for manual inspection, ensuring they don't block the main processing queue.
+Graceful Degradation: If the LLM provider goes down entirely, the UI gracefully falls back to displaying raw Stockfish evaluations and standard chess notation without the conversational narrative.
+12. Future Scalability
+Horizontal Pod Autoscaling (HPA): In Kubernetes, the Stockfish Worker Cluster scales dynamically based on CPU utilization and Message Broker queue depth.
+Database Sharding: As the game database grows into the billions of rows, PostgreSQL will be sharded based on user_id, ensuring all games for a specific user reside on the same shard.
+Edge Deployment for WebSockets: Chat Services will be deployed multi-region (e.g., US-East, EU-Central, AP-South) behind AWS Global Accelerator or Cloudflare to minimize WebSocket latency for international players.
+Dedicated Hardware for Engine: Transitioning the Stockfish workers from standard cloud VMs to specialized compute-optimized instances (or bare metal servers) to maximize raw CPU performance per dollar.
+23:42

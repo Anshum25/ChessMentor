@@ -1,0 +1,141 @@
+Software Requirements Specification (SRS)
+Project: ChessMentor AI
+Document Version: 1.0 Author: Principal Software Engineer / Senior AI Solutions Architect Date: July 2026
+
+1. Vision
+To democratize grandmaster-level chess coaching by providing an intelligent, adaptive, and highly interactive AI platform. ChessMentor AI blends the brute-force calculation of classical chess engines with the nuanced, conversational capabilities of Large Language Models (LLMs) to analyze games, identify weaknesses, and mentor players through human-like natural language explanations.
+
+2. Problem Statement
+Current chess engines (like Stockfish) provide numerical evaluations and optimal move lines, but they lack the ability to explain why a move is good or bad in terms a human can understand. Players often struggle to translate raw engine output into actionable learning. Conversely, traditional human coaching is expensive, hard to schedule, and not scalable. There is a missing link between raw engine calculation and pedagogical chess instruction.
+
+3. Target Audience
+Beginner to Intermediate Players (ELO 500 - 1800): Looking to improve their rating, understand opening principles, and fix basic tactical blunders.
+Club/Tournament Players (ELO 1800 - 2200): Seeking deep analysis of tournament games, positional evaluations, and specific middle-game plans.
+Casual Enthusiasts: Players who want a conversational, stress-free learning experience after playing casual games online.
+4. User Personas
+Novice Nick (Rating 800): Wants to understand why he keeps losing his queen. Needs simple, encouraging, and concept-based explanations without overwhelming variations.
+Club Player Claire (Rating 1900): Wants to analyze complex middle-game imbalances and pawn structures. Needs deep, objective analysis grounded in advanced chess theory.
+Busy Bob (Rating 1200): Plays during his commute. Wants quick, 2-minute post-game analysis highlights emphasizing his critical mistakes and turning points.
+5. Functional Requirements
+The system shall allow users to upload games via PGN formats or connect directly to external platforms (e.g., Lichess, Chess.com).
+The system shall evaluate game positions using a classical chess engine (e.g., Stockfish).
+The system shall generate natural language explanations for engine evaluations using an LLM.
+The system shall provide a conversational chat interface allowing users to ask questions about specific moves or alternate lines.
+The system shall track user progress and categorize recurring mistake patterns (e.g., missed forks, weak pawn structures, opening inaccuracies).
+The system shall automatically generate personalized training puzzles based on the user's historical mistakes.
+6. Non-functional Requirements
+Performance: Engine evaluation for a single position must return initial data within 1 second. LLM streaming responses must begin within 1.5 seconds.
+Scalability: The architecture must handle concurrent engine analyses by utilizing an elastic cloud worker pool during peak traffic.
+Availability: 99.9% uptime for core API and coaching services.
+Security: User data, external API tokens (OAuth), and proprietary prompts must be securely encrypted at rest and in transit.
+Usability: The interactive board and UI must be fully responsive, accessible, and optimized for both desktop and mobile platforms.
+7. User Stories
+As a user, I want to paste a PGN so that the AI can analyze my entire game and summarize my performance.
+As a user, I want to ask "Why is moving my knight to f5 a blunder?" so that I can understand the specific tactical flaw in my plan.
+As a user, I want to view a personalized dashboard of my weaknesses so that I know what strategic concepts to study next.
+As a user, I want to practice customized puzzles generated from my own blunders so that I don't repeat the same mistakes in future games.
+8. System Modules
+Authentication & User Management: Handles SSO, profiles, API keys, and rating tracking.
+Game Ingestion Module: Parses PGN files and syncs data from third-party chess APIs.
+Analysis Engine Orchestrator: Manages Stockfish evaluations, depth targets, and move tree generation.
+Mentor LLM Service: Contextualizes engine data and orchestrates prompts to generate natural language coaching.
+Analytics & Training Module: Tracks categorical weaknesses and generates personalized puzzles.
+Interactive UI/Board Module: The frontend component responsible for rendering the chessboard, move animations, and chat interface.
+9. Core Features
+Narrative Game Analysis: PGN game analysis with human-readable annotations and turning-point highlights.
+Conversational AI Mentor: A chatbot contextually aware of the current board state, engine evaluation, and user rating.
+"Guess the Move" Mode: An interactive training mode where the AI guides the user to find the optimal continuation in their own games.
+Mistake Categorization: Automated tagging of errors (e.g., Tactical, Positional, Time Management, Opening Theory).
+Progress Dashboard: Visual tracking of rating changes and skill improvement over time.
+10. Future Features
+Voice-activated coaching and dictation (Speech-to-Text / Text-to-Speech).
+Real-time "Shadow Coaching" during unrated practice games against AI bots.
+Automated video generation summarizing a user's game with AI voiceover.
+Multiplayer group coaching sessions and interactive classroom environments.
+11. Technology Stack Recommendations
+Frontend: React (Next.js), TypeScript, TailwindCSS, react-chessboard, chess.js.
+Backend API: Node.js (NestJS) or Python (FastAPI).
+Database: PostgreSQL (User data, game metadata), Redis (Caching, session states, and task queues).
+Chess Engine: Stockfish 16 (WebAssembly for client-side light analysis; scalable cloud workers for deep analysis).
+LLM Integration: OpenAI GPT-4o / Anthropic Claude 3.5 Sonnet (for advanced reasoning and persona generation).
+Infrastructure: AWS / GCP, Docker, Kubernetes, Celery/BullMQ for asynchronous engine task processing.
+12. AI Components
+Classical AI (Stockfish): Provides ground-truth calculations, evaluation metrics (centipawns, mate in X), and best lines. Acts as the deterministic factual layer.
+Generative AI (LLM): Consumes the deterministic data and user context to generate narrative explanations, answer questions, and adopt coaching personas.
+Retrieval-Augmented Generation (RAG): References a vectorized database of grandmaster games, opening theory, and endgame principles to enrich the LLM's explanations with historical context.
+13. System Architecture Overview
+Client (Web/Mobile): Communicates with the Gateway API via REST and WebSockets.
+Gateway API: Routes requests to specific microservices (Auth, Game Service, Chat Service).
+Worker Queue (Redis/RabbitMQ): Offloads heavy Stockfish analysis to asynchronous background workers.
+Engine Workers: Spin up isolated Stockfish instances, compute evaluations at target depths, and return structured JSON data.
+LLM Prompt Orchestrator: Combines the current FEN, Stockfish data, user rating, and chat history into a strictly formatted prompt, queries the LLM API, and streams the response back to the client via WebSockets.
+14. Risks
+LLM Hallucinations: The LLM might confidently justify a move that is tactically flawed. Mitigation: Strictly ground LLM prompts in Stockfish outputs; employ system guardrails preventing the LLM from evaluating positions independently.
+Compute Costs: Running Stockfish in the cloud at high depths is CPU-intensive and expensive. Mitigation: Utilize client-side WebAssembly Stockfish for shallow evaluations and reserve cloud compute for deep analysis or premium users.
+Latency Overlap: Waiting for both engine calculation and LLM generation might frustrate users. Mitigation: Implement optimistic UI updates, background pre-computation of critical moments, and LLM text streaming.
+15. Constraints
+The system is heavily dependent on the uptime, latency, and pricing models of third-party LLM providers.
+Chess logic (FEN generation, PGN parsing, move validation) must strictly adhere to established international standards.
+Coaching context (history + board state) must be carefully managed to stay within the LLM's context window limits to optimize token costs.
+16. Success Metrics
+User Engagement: Average session length and number of chat interactions with the AI mentor per game analyzed.
+Retention Rate: Percentage of users who return to analyze games or solve personalized puzzles weekly.
+Skill Improvement: Average rating increase of active users over a 3-month and 6-month period.
+System Performance: 95th percentile latency for generating a complete conversational response.
+17. Development Phases
+Phase 1 (MVP): PGN upload, basic Stockfish integration, static natural language annotations for major blunders.
+Phase 2 (Interactive Coaching): WebSocket-based conversational chat interface connected to the board, configurable coaching personas.
+Phase 3 (Analytics & Training): User dashboard, dynamic weakness tracking, and automated personalized puzzle generation.
+Phase 4 (Scaling & Integrations): Direct OAuth integrations (Lichess/Chess.com), robust cloud-scaled engine workers, mobile application rollout.
+18. Deliverables
+Fully functional Web Application (Frontend + Backend).
+Deployed Cloud Infrastructure with CI/CD deployment pipelines.
+API Documentation (Swagger/OpenAPI).
+System Architecture Design Document (SADD).
+AI Prompt Engineering Guidelines and automated testing suite for chess scenarios.
+19. Folder Organization (High Level)
+text
+chessmentor-ai/
+├── client/                 # Next.js frontend application
+│   ├── components/         # UI elements (Board, Chat, Dashboard)
+│   ├── lib/                # chess.js logic, API clients, WebSockets
+│   └── styles/             # Global CSS, Tailwind configurations
+├── server/                 # Backend API services
+│   ├── src/
+│   │   ├── api/            # Routes, controllers, and middleware
+│   │   ├── services/       # Core business logic (Auth, Users, Games)
+│   │   └── ai/             # LLM orchestration, RAG logic, Prompt templates
+├── engine-workers/         # Dedicated Python/Node workers for heavy compute
+│   ├── stockfish/          # Binary wrappers and engine communication logic
+│   └── queue/              # Task consumption and Redis logic
+├── db/                     # Migrations, seeds, and schema definitions
+└── docs/                   # Architecture diagrams, APIs, SRS
+20. API Overview
+(Names only, no implementation details)
+
+Authentication
+
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+POST /api/v1/auth/oauth/{provider}
+Games & Ingestion
+
+POST /api/v1/games/import
+GET /api/v1/games/{gameId}
+GET /api/v1/games/user/{userId}
+Analysis & Engine
+
+POST /api/v1/analysis/start
+GET /api/v1/analysis/{analysisId}/status
+POST /api/v1/analysis/{analysisId}/cancel
+Interactive Chat (Mentor)
+
+POST /api/v1/chat/message
+WS /api/v1/chat/stream (WebSocket)
+GET /api/v1/chat/history/{gameId}
+Training & Analytics
+
+GET /api/v1/training/puzzles
+POST /api/v1/training/puzzles/{puzzleId}/attempt
+GET /api/v1/users/{userId}/stats
+23:40
