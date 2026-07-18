@@ -126,39 +126,36 @@ const ChessBoardComponent = () => {
     return true;
   }, [game]);
 
-  const onSquareClick = useCallback((square: Square) => {
+  const onSquareClick = useCallback(({ square }: { square: string }) => {
     if (activeGame?.status !== 'ACTIVE') return;
 
     setRightClickedSquares({});
+    const toSquare = square as Square;
 
     // from square
     if (!moveFrom) {
-      const hasMoveOptions = getMoveOptions(square);
-      if (hasMoveOptions) setMoveFrom(square);
+      const hasMoveOptions = getMoveOptions(toSquare);
+      if (hasMoveOptions) setMoveFrom(toSquare);
       return;
     }
 
     // to square
     const gameCopy = new Chess(game.fen());
     const piece = gameCopy.get(moveFrom);
-    const isPromotion = 
-      piece?.type === 'p' && 
-      ((piece.color === 'w' && square[1] === '8') || (piece.color === 'b' && square[1] === '1'));
+    const isPromotion =
+      piece?.type === 'p' &&
+      ((piece.color === 'w' && toSquare[1] === '8') || (piece.color === 'b' && toSquare[1] === '1'));
 
-    const moveObj: { from: string; to: string; promotion?: string } = { from: moveFrom, to: square };
+    const moveObj: { from: string; to: string; promotion?: string } = { from: moveFrom, to: toSquare };
     if (isPromotion) moveObj.promotion = 'q';
 
     let move;
     try {
       move = gameCopy.move(moveObj);
-      const dbg = document.getElementById('debug-moves');
-      if (dbg) dbg.innerText = 'Local move success: ' + moveObj.from + ' to ' + moveObj.to;
-    } catch (e) {
-      const dbg = document.getElementById('debug-moves');
-      if (dbg) dbg.innerText = 'Local move error: ' + String(e);
+    } catch {
       // invalid move
-      const hasMoveOptions = getMoveOptions(square);
-      if (hasMoveOptions) setMoveFrom(square);
+      const hasMoveOptions = getMoveOptions(toSquare);
+      if (hasMoveOptions) setMoveFrom(toSquare);
       return;
     }
 
@@ -166,49 +163,45 @@ const ChessBoardComponent = () => {
       setGame(gameCopy);
       setMoveFrom(null);
       setOptionSquares({});
-      moveMutation.mutate({ source: moveFrom, target: square });
+      moveMutation.mutate({ source: moveFrom, target: toSquare });
     }
   }, [activeGame?.status, game, moveFrom, getMoveOptions, moveMutation]);
 
-  const onDrop = useCallback((sourceSquare: Square, targetSquare: Square) => {
-    console.log("onDrop called with", sourceSquare, "to", targetSquare);
-    if (activeGame?.status !== 'ACTIVE' || isEngineThinking) {
-      console.log("Game not active or engine thinking", activeGame?.status, isEngineThinking);
+  const onDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
+    if (activeGame?.status !== 'ACTIVE' || isEngineThinking || !targetSquare) {
       return false;
     }
 
+    const from = sourceSquare as Square;
+    const to = targetSquare as Square;
     const gameCopy = new Chess(game.fen());
-    const piece = gameCopy.get(sourceSquare);
-    const isPromotion = 
-      piece?.type === 'p' && 
-      ((piece.color === 'w' && targetSquare[1] === '8') || (piece.color === 'b' && targetSquare[1] === '1'));
+    const piece = gameCopy.get(from);
+    const isPromotion =
+      piece?.type === 'p' &&
+      ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'));
 
     try {
-      const moveObj: { from: string; to: string; promotion?: string } = { from: sourceSquare, to: targetSquare };
+      const moveObj: { from: string; to: string; promotion?: string } = { from, to };
       if (isPromotion) moveObj.promotion = 'q';
-      
+
       const move = gameCopy.move(moveObj);
       if (!move) {
          return false;
       }
-      
-      const dbg = document.getElementById('debug-moves');
-      if (dbg) dbg.innerText = 'Drop success: ' + moveObj.from + ' to ' + moveObj.to;
+
       setGame(gameCopy);
       setMoveFrom(null);
       setOptionSquares({});
-      moveMutation.mutate({ source: sourceSquare, target: targetSquare });
+      moveMutation.mutate({ source: from, target: to });
       return true;
     } catch (err: unknown) {
-      const dbg = document.getElementById('debug-moves');
-      if (dbg) dbg.innerText = 'Drop error: ' + String(err);
       const error = err as Error;
       toast.error(`Invalid move locally: ${error.message}`);
       return false;
     }
   }, [activeGame?.status, isEngineThinking, game, moveMutation]);
 
-  const onSquareRightClick = useCallback((square: Square) => {
+  const onSquareRightClick = useCallback(({ square }: { square: string }) => {
     const colour = 'rgba(0, 0, 255, 0.4)';
     setRightClickedSquares({
       ...rightClickedSquares,
@@ -241,26 +234,20 @@ const ChessBoardComponent = () => {
         )}
         
         <Chessboard
-          id="ChessMentorBoard"
-          animationDuration={200}
-          boardOrientation={orientation}
-          position={game.fen()}
-          onPieceDrop={onDrop}
-          onSquareClick={onSquareClick}
-          onSquareRightClick={onSquareRightClick}
-          showBoardNotation={showCoordinates}
-          customSquareStyles={customSquareStyles}
-          customDarkSquareStyle={darkSquareStyle}
-          customLightSquareStyle={lightSquareStyle}
+          options={{
+            id: 'ChessMentorBoard',
+            animationDurationInMs: 200,
+            boardOrientation: orientation,
+            position: game.fen(),
+            onPieceDrop: onDrop,
+            onSquareClick: onSquareClick,
+            onSquareRightClick: onSquareRightClick,
+            showNotation: showCoordinates,
+            squareStyles: customSquareStyles,
+            darkSquareStyle: darkSquareStyle,
+            lightSquareStyle: lightSquareStyle,
+          }}
         />
-        <div className="mt-4 p-4 bg-slate-800 text-white rounded text-xs font-mono whitespace-pre-wrap">
-          <div>DEBUG INFO:</div>
-          <div>Turn: {game.turn()}</div>
-          <div>FEN: {game.fen()}</div>
-          <div>activeGame status: {activeGame?.status}</div>
-          <div>isEngineThinking: {String(isEngineThinking)}</div>
-          <div id="debug-moves"></div>
-        </div>
       </div>
     </div>
   );
