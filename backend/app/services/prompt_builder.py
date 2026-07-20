@@ -34,17 +34,21 @@ CRITICAL RULES:
         """Injects Stockfish evaluation data into the prompt for a specific move."""
         is_white = (move.move_number % 2 == 1)
         context = f"Context for move {move.move_number} by {'White' if is_white else 'Black'}: {move.san_move}\n"
-        context += f"Evaluation before move: {move.eval_before}\n"
-        context += f"Evaluation after move: {move.eval_after}\n"
+        
+        if move.evaluation is not None:
+            context += f"Evaluation (centipawns): {move.evaluation}\n"
+            
+        if move.centipawn_loss is not None:
+            context += f"Centipawn Loss: {move.centipawn_loss}\n"
         
         if move.classification:
             context += f"Stockfish Classification: {move.classification}\n"
             
-        if move.best_move_san:
-            context += f"Stockfish Best Move was: {move.best_move_san}\n"
+        if move.best_move:
+            context += f"Stockfish Best Move was: {move.best_move}\n"
             
-        if move.engine_lines:
-            context += f"Principal Variation (Engine line): {move.engine_lines}\n"
+        if move.principal_variation:
+            context += f"Principal Variation (Engine line): {move.principal_variation}\n"
             
         return context
         
