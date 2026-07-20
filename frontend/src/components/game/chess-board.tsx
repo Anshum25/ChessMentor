@@ -9,10 +9,30 @@ import { getEngineMove } from '@/lib/engine-api';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import EvaluationBar from './evaluation-bar';
-import { Loader2 } from 'lucide-react';
 
 const darkSquareStyle = { backgroundColor: '#476378' };
 const lightSquareStyle = { backgroundColor: '#b4c9cc' };
+
+const PromotionDialog = ({ onSelect, onCancel, color }: { onSelect: (p: string) => void, onCancel: () => void, color: 'w' | 'b' }) => (
+  <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm rounded-lg">
+    <div className="bg-slate-800 p-4 rounded-xl shadow-2xl border border-slate-700 flex flex-col items-center">
+      <h3 className="text-white font-semibold mb-4">Promote to:</h3>
+      <div className="flex gap-2">
+        {['q', 'r', 'b', 'n'].map((p) => {
+          const pieceChar = color === 'w' 
+            ? { q: '♕', r: '♖', b: '♗', n: '♘' }[p]
+            : { q: '♛', r: '♜', b: '♝', n: '♞' }[p];
+          return (
+            <button key={p} onClick={() => onSelect(p)} className="w-12 h-12 bg-slate-700 hover:bg-slate-600 rounded flex items-center justify-center text-3xl text-white transition-colors">
+              {pieceChar}
+            </button>
+          );
+        })}
+      </div>
+      <button onClick={onCancel} className="mt-4 text-sm text-slate-400 hover:text-white">Cancel</button>
+    </div>
+  </div>
+);
 
 const ChessBoardComponent = () => {
   const { 
@@ -26,10 +46,16 @@ const ChessBoardComponent = () => {
   const [moveFrom, setMoveFrom] = useState<Square | null>(null);
   const [rightClickedSquares, setRightClickedSquares] = useState<Record<string, React.CSSProperties>>({});
   const [optionSquares, setOptionSquares] = useState<Record<string, React.CSSProperties>>({});
+  const [checkSquare, setCheckSquare] = useState<string | null>(null);
+  const [promotionParams, setPromotionParams] = useState<{ source: Square; target: Square; color: 'w' | 'b' } | null>(null);
 
   const customSquareStyles = useMemo(() => {
-    return { ...optionSquares, ...rightClickedSquares };
-  }, [optionSquares, rightClickedSquares]);
+    const styles = { ...optionSquares, ...rightClickedSquares };
+    if (checkSquare) {
+      styles[checkSquare] = { backgroundColor: 'rgba(255, 0, 0, 0.6)' };
+    }
+    return styles;
+  }, [optionSquares, rightClickedSquares, checkSquare]);
 
   // Sync local chess.js instance with backend FEN
   useEffect(() => {
@@ -44,6 +70,25 @@ const ChessBoardComponent = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeGame?.fen]);
+
+  // Update check square when game changes
+  useEffect(() => {
+    if (game.isCheck()) {
+      const turn = game.turn();
+      const board = game.board();
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = board[r][c];
+          if (piece && piece.type === 'k' && piece.color === turn) {
+            setCheckSquare(piece.square);
+            return;
+          }
+        }
+      }
+    } else {
+      setCheckSquare(null);
+    }
+  }, [game]);
 
   const engineMutation = useMutation({
     mutationFn: async (fen: string) => {
@@ -70,23 +115,29 @@ const ChessBoardComponent = () => {
   });
 
   const moveMutation = useMutation({
-    mutationFn: async ({ source, target }: { source: string, target: string }) => {
+    mutationFn: async ({ source, target, promotion }: { source: string, target: string, promotion?: string }) => {
       if (!activeGame) throw new Error('No active game');
       
       const piece = game.get(source as Square);
-      const isPromotion = 
-        piece?.type === 'p' && 
-        ((piece.color === 'w' && target[1] === '8') || (piece.color === 'b' && target[1] === '1'));
+      let isPromotion = false;
+      if (!promotion) {
+        isPromotion = piece?.type === 'p' && ((piece.color === 'w' && target[1] === '8') || (piece.color === 'b' && target[1] === '1'));
+      }
         
-      const uciMove = `${source}${target}${isPromotion ? 'q' : ''}`;
+      const uciMove = `${source}${target}${promotion ? promotion : (isPromotion ? 'q' : '')}`;
       return makeMove(activeGame.id, uciMove);
     },
     onSuccess: (newMove) => {
       addMove(newMove);
       // Update the store's fen so future moves use the correct position
       setActiveGame({ ...activeGame!, fen: newMove.fen_after });
-      // Trigger engine reply
-      engineMutation.mutate(newMove.fen_after);
+      
+      // Trigger engine reply only if the game is not over
+      const checkGameOver = new Chess();
+      checkGameOver.load(newMove.fen_after);
+      if (!checkGameOver.isGameOver()) {
+        engineMutation.mutate(newMove.fen_after);
+      }
     },
     onError: () => {
       toast.error('Move failed — reverting board.');
@@ -126,8 +177,28 @@ const ChessBoardComponent = () => {
     return true;
   }, [game]);
 
+  const handlePromotionSelect = useCallback((piece: string) => {
+    if (!promotionParams) return;
+    const { source, target } = promotionParams;
+    const gameCopy = new Chess(game.fen());
+    
+    try {
+      const move = gameCopy.move({ from: source, to: target, promotion: piece });
+      if (move) {
+        setGame(gameCopy);
+        setMoveFrom(null);
+        setOptionSquares({});
+        setPromotionParams(null);
+        moveMutation.mutate({ source, target, promotion: piece });
+      }
+    } catch (e) {
+      toast.error('Invalid promotion move');
+      setPromotionParams(null);
+    }
+  }, [promotionParams, game, moveMutation]);
+
   const onSquareClick = useCallback(({ square }: { square: string }) => {
-    if (activeGame?.status !== 'ACTIVE') return;
+    if (activeGame?.status !== 'ACTIVE' || isEngineThinking) return;
 
     setRightClickedSquares({});
     const toSquare = square as Square;
@@ -146,8 +217,13 @@ const ChessBoardComponent = () => {
       piece?.type === 'p' &&
       ((piece.color === 'w' && toSquare[1] === '8') || (piece.color === 'b' && toSquare[1] === '1'));
 
-    const moveObj: { from: string; to: string; promotion?: string } = { from: moveFrom, to: toSquare };
-    if (isPromotion) moveObj.promotion = 'q';
+    if (isPromotion) {
+      setPromotionParams({ source: moveFrom, target: toSquare, color: piece.color });
+      setOptionSquares({});
+      return;
+    }
+
+    const moveObj: { from: string; to: string } = { from: moveFrom, to: toSquare };
 
     let move;
     try {
@@ -165,7 +241,7 @@ const ChessBoardComponent = () => {
       setOptionSquares({});
       moveMutation.mutate({ source: moveFrom, target: toSquare });
     }
-  }, [activeGame?.status, game, moveFrom, getMoveOptions, moveMutation]);
+  }, [activeGame?.status, isEngineThinking, game, moveFrom, getMoveOptions, moveMutation]);
 
   const onDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
     if (activeGame?.status !== 'ACTIVE' || isEngineThinking || !targetSquare) {
@@ -180,37 +256,48 @@ const ChessBoardComponent = () => {
       piece?.type === 'p' &&
       ((piece.color === 'w' && to[1] === '8') || (piece.color === 'b' && to[1] === '1'));
 
+    if (isPromotion) {
+      // Check if move is otherwise legal
+      try {
+        const testGame = new Chess(game.fen());
+        testGame.move({ from, to, promotion: 'q' });
+        setPromotionParams({ source: from, target: to, color: piece.color });
+        setOptionSquares({});
+        return false; // Snap back visually until promotion is selected
+      } catch {
+        return false;
+      }
+    }
+
     try {
-      const moveObj: { from: string; to: string; promotion?: string } = { from, to };
-      if (isPromotion) moveObj.promotion = 'q';
+      const moveObj: { from: string; to: string } = { from, to };
 
       const move = gameCopy.move(moveObj);
       if (!move) {
          return false;
       }
-
       setGame(gameCopy);
       setMoveFrom(null);
       setOptionSquares({});
+      
       moveMutation.mutate({ source: from, target: to });
       return true;
     } catch (err: unknown) {
-      const error = err as Error;
-      toast.error(`Invalid move locally: ${error.message}`);
       return false;
     }
   }, [activeGame?.status, isEngineThinking, game, moveMutation]);
 
   const onSquareRightClick = useCallback(({ square }: { square: string }) => {
     const colour = 'rgba(0, 0, 255, 0.4)';
-    setRightClickedSquares({
-      ...rightClickedSquares,
-      [square]:
-        rightClickedSquares[square] && rightClickedSquares[square].backgroundColor === colour
-          ? undefined
-          : { backgroundColor: colour },
+    setRightClickedSquares((prev) => {
+      if (prev[square] && prev[square].backgroundColor === colour) {
+        // Remove the square from the record
+        const { [square]: _, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [square]: { backgroundColor: colour } };
     });
-  }, [rightClickedSquares]);
+  }, []);
 
   if (!activeGame) {
     return <div className="w-full aspect-square bg-gray-800 rounded-lg animate-pulse" />;
@@ -224,13 +311,14 @@ const ChessBoardComponent = () => {
       </div>
       
       <div className="flex-1 relative">
-        {isEngineThinking && (
-          <div className="absolute inset-0 z-10 bg-black/20 backdrop-blur-[1px] flex items-center justify-center rounded-lg">
-            <div className="bg-slate-900/90 text-white px-4 py-2 rounded-full flex items-center shadow-lg border border-white/10">
-              <Loader2 className="w-4 h-4 animate-spin mr-2 text-blue-400" />
-              <span className="text-sm font-medium">Stockfish is thinking...</span>
-            </div>
-          </div>
+
+
+        {promotionParams && (
+          <PromotionDialog 
+            color={promotionParams.color}
+            onSelect={handlePromotionSelect} 
+            onCancel={() => setPromotionParams(null)} 
+          />
         )}
         
         <Chessboard
@@ -254,3 +342,4 @@ const ChessBoardComponent = () => {
 };
 
 export default React.memo(ChessBoardComponent);
+

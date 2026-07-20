@@ -32,7 +32,8 @@ CRITICAL RULES:
 
     def build_move_context(self, move: Move) -> str:
         """Injects Stockfish evaluation data into the prompt for a specific move."""
-        context = f"Context for move {move.move_number} by {'White' if move.is_white else 'Black'}: {move.san}\n"
+        is_white = (move.move_number % 2 == 1)
+        context = f"Context for move {move.move_number} by {'White' if is_white else 'Black'}: {move.san_move}\n"
         context += f"Evaluation before move: {move.eval_before}\n"
         context += f"Evaluation after move: {move.eval_after}\n"
         

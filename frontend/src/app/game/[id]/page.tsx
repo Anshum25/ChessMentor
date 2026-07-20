@@ -10,13 +10,15 @@ import { ProtectedRoute } from '@/components/auth/protected-route';
 import ChessBoardComponent from '@/components/game/chess-board';
 import MoveHistory from '@/components/game/move-history';
 import GameControls from '@/components/game/game-controls';
+import CapturedPieces from '@/components/game/captured-pieces';
+import { AiCoachPanel } from '@/components/analysis/ai-coach-panel';
 import { Loader2, BarChart2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 function GamePageInner({ gameId }: { gameId: string }) {
   const router = useRouter();
-  const { setActiveGame, setMoves, resetState, activeGame, moves } = useGameStore();
+  const { setActiveGame, setMoves, resetState, activeGame, moves, orientation } = useGameStore();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -105,12 +107,31 @@ function GamePageInner({ gameId }: { gameId: string }) {
             </div>
           )}
           
+          {/* Top Captured Pieces */}
+          {activeGame && (
+            <div className="px-2">
+              <CapturedPieces fen={activeGame.fen} color={orientation === 'white' ? 'b' : 'w'} />
+            </div>
+          )}
+          
           <ChessBoardComponent />
+
+          {/* Bottom Captured Pieces */}
+          {activeGame && (
+            <div className="px-2">
+              <CapturedPieces fen={activeGame.fen} color={orientation === 'white' ? 'w' : 'b'} />
+            </div>
+          )}
         </div>
 
-        {/* Right Side: History */}
-        <div className="w-full lg:w-[350px] shrink-0 space-y-6">
-          <MoveHistory />
+        {/* Right Side: History & Chat */}
+        <div className="w-full lg:w-[400px] shrink-0 flex flex-col gap-6 lg:h-[650px]">
+          <div className="flex-1 min-h-[250px] min-h-0 overflow-hidden flex flex-col">
+            <MoveHistory />
+          </div>
+          <div className="flex-[1.5] min-h-[350px]">
+            <AiCoachPanel gameId={gameId} currentMoveNumber={moves.length} autoTriggerOnMove={true} />
+          </div>
         </div>
       </div>
     </div>

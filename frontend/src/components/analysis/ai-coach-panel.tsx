@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Bot, Send, User } from 'lucide-react';
@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/button';
 interface AiCoachPanelProps {
   gameId: string;
   currentMoveNumber?: number;
+  autoTriggerOnMove?: boolean;
 }
 
-export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
+export function AiCoachPanel({ gameId, currentMoveNumber, autoTriggerOnMove = false }: AiCoachPanelProps) {
   const [messages, setMessages] = useState<CoachingMessage[]>([]);
   const [input, setInput] = useState('');
   const [mode, setMode] = useState('intermediate');
@@ -22,6 +23,7 @@ export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
   const { accessToken } = useAuthStore();
   
   const scrollRef = useRef<HTMLDivElement>(null);
+  const previousMoveNumber = useRef(currentMoveNumber);
 
   useEffect(() => {
     // Load initial history
@@ -35,20 +37,18 @@ export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
     }
   }, [messages]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
-
+  const fetchChatResponse = useCallback(async (messageText: string) => {
+    if (isLoading) return;
+    
     const userMsg: CoachingMessage = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: messageText,
       created_at: new Date().toISOString(),
       context_move_number: currentMoveNumber,
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setInput('');
     setIsLoading(true);
 
     const assistantMsgId = (Date.now() + 1).toString();
@@ -63,14 +63,15 @@ export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
     ]);
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/coaching/${gameId}/chat`, {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+      const response = await fetch(`${apiUrl}/api/v1/coaching/${gameId}/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          message: userMsg.content,
+          message: messageText,
           mode,
           context_move_number: currentMoveNumber,
         }),
@@ -117,6 +118,24 @@ export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
     } finally {
       setIsLoading(false);
     }
+  }, [accessToken, currentMoveNumber, gameId, isLoading, mode]);
+
+  useEffect(() => {
+    if (autoTriggerOnMove && currentMoveNumber && currentMoveNumber !== previousMoveNumber.current) {
+      previousMoveNumber.current = currentMoveNumber;
+      if (!isLoading) {
+        // Trigger explanation automatically for the new move
+        fetchChatResponse("Please explain the last move briefly and give a friendly hint for what I should do next.");
+      }
+    }
+  }, [currentMoveNumber, autoTriggerOnMove, fetchChatResponse, isLoading]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+    const text = input;
+    setInput('');
+    await fetchChatResponse(text);
   };
 
   return (
@@ -148,7 +167,9 @@ export function AiCoachPanel({ gameId, currentMoveNumber }: AiCoachPanelProps) {
             <p>Ask me anything about the game!</p>
           </div>
         ) : (
-          messages.map((msg) => (
+          messages
+            .filter(msg => !(msg.role === 'user' && msg.content.includes("Please explain the last move")))
+            .map((msg) => (
             <div
               key={msg.id}
               className={`flex gap-3 ${

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     # LLM settings
     DEFAULT_LLM_MODEL: str = "gemini/gemini-2.5-pro-exp"
+    GEMINI_API_KEY: str | None = None
+    
     class Config:
         env_file = ".env"
 
