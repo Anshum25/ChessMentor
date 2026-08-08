@@ -17,7 +17,9 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     # LLM settings
-    DEFAULT_LLM_MODEL: str = "gemini/gemini-2.5-pro-exp"
+    DEFAULT_LLM_MODEL: str = "gemini/gemini-1.5-flash"
+    GEMINI_API_KEY: str | None = None
+    
     class Config:
         env_file = ".env"
 

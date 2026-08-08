@@ -19,7 +19,7 @@ export default function MoveHistory() {
   }, [moves]);
 
   return (
-    <div className="flex flex-col h-[400px] w-full bg-slate-900/50 backdrop-blur-md rounded-xl border border-white/10 overflow-hidden">
+    <div className="flex flex-col h-full w-full bg-slate-900/50 backdrop-blur-md rounded-xl border border-white/10 overflow-hidden">
       <div className="p-3 border-b border-white/10 bg-slate-900/80">
         <h3 className="font-semibold text-sm text-slate-200">Move History</h3>
       </div>
